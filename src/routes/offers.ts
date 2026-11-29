@@ -1,4 +1,5 @@
 import { Router, type Request, type RequestHandler } from "express";
+import { timingSafeEqual } from "node:crypto";
 import type { Inbox, OfferStatus } from "../store.js";
 import { parseOffer } from "../validate.js";
 
@@ -7,9 +8,11 @@ type VerifiedReq = Request & { agent?: { agentId: bigint | string; address: stri
 
 /** Creator side: Bearer CREATOR_TOKEN. With no token configured (local dev) it stays open. */
 export function requireCreator(token: string): RequestHandler {
+  const expected = Buffer.from(`Bearer ${token}`);
   return (req, res, next) => {
     if (!token) return next();
-    if (req.get("authorization") === `Bearer ${token}`) return next();
+    const got = Buffer.from(req.get("authorization") ?? "");
+    if (got.length === expected.length && timingSafeEqual(got, expected)) return next();
     res.status(401).json({ error: "creator token required" });
   };
 }

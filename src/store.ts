@@ -34,8 +34,8 @@ export function createInbox(file: string | undefined = process.env.DATA_FILE) {
       const d = JSON.parse(readFileSync(file, "utf8"));
       for (const o of d.offers ?? []) offers.set(o.id, o);
       activity.push(...(d.activity ?? []));
-    } catch {
-      /* corrupt file: start empty */
+    } catch (e) {
+      console.warn(`[store] could not read ${file} (${(e as Error).message}); starting with an empty inbox`);
     }
   }
   const save = () => {
