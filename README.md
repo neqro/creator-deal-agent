@@ -17,6 +17,8 @@ Built for Celo's **Agents Open for Business** hackathon — Track 3: Self Agent 
 
 **Live demo:** https://neqro.github.io/creator-deal-agent/ (try every path of both gates in the browser, no wallet needed)
 
+Demo video (86 s): https://neqro.github.io/creator-deal-agent/demo.mp4
+
 ## Live on Celo mainnet (42220)
 
 | What | Value |
