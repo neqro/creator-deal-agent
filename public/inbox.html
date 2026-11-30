@@ -10,7 +10,7 @@ button{margin-right:6px}code{font-size:12px}.stats span{margin-right:14px}.bad{c
 <script>
 const $=id=>document.getElementById(id);let tok=localStorage.tok||"";$("t").value=tok;
 const h=()=>({authorization:"Bearer "+tok,"content-type":"application/json"});
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){tok=$("t").value;localStorage.tok=tok;load()}
 async function set(id,status){await fetch("/offers/"+id,{method:"PATCH",headers:h(),body:JSON.stringify({status})});load()}
 async function load(){

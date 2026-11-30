@@ -25,7 +25,8 @@ const offer = {
 };
 const body = JSON.stringify(offer);
 
-const self = new SelfAgent({ privateKey: key, network: "mainnet" });
+const network = (process.env.CELO_NETWORK ?? "mainnet") as "mainnet" | "testnet";
+const self = new SelfAgent({ privateKey: key, network });
 const pay = new x402HTTPClient(registerExactEvmScheme(new x402Client(), { signer: privateKeyToAccount(key as `0x${string}`) }));
 
 async function send(extra: Record<string, string> = {}) {
