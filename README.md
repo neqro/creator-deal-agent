@@ -73,6 +73,11 @@ cp .env.example .env      # fill PAY_TO_ADDRESS and X402_API_KEY
 npm run dev
 ```
 
+No `.env` yet? `npm start` still runs, offline and with no secrets, in **demo mode**:
+payments are disabled (`POST /offers` answers a demo `402`, nothing is ever settled)
+and `/health` reports `"demoMode": true`. Production (`NODE_ENV=production`) stays
+fail-closed and refuses to start without a valid `PAY_TO_ADDRESS`.
+
 ```bash
 curl localhost:3000/health
 # {"ok":true,"network":"mainnet","chainId":42220}
