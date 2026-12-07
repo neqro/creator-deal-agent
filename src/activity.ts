@@ -2,6 +2,27 @@ import type { RequestHandler } from "express";
 import { decodePaymentResponseHeader } from "@x402/core/http";
 import type { Inbox } from "./store.js";
 
+/** Wraps Gate 0 (Concordium badge) so badge refusals land on the dashboard too. */
+export function recordBadgeGate(gate: RequestHandler, inbox: Inbox): RequestHandler {
+  return (req, res, next) => {
+    res.on("finish", () => {
+      // Only log refusals this gate issued; a later gate's 401 is not a badge refusal.
+      if (res.statusCode === 401 && res.locals.badgeRefused) {
+        const reason = String((res.locals as { gateError?: string }).gateError ?? "no Concordium badge");
+        inbox.log("refused_no_badge", reason);
+      }
+    });
+    const json = res.json.bind(res);
+    res.json = (body: unknown) => {
+      if (res.statusCode >= 400 && body && typeof body === "object" && "error" in body) {
+        res.locals.gateError = String((body as { error: unknown }).error);
+      }
+      return json(body);
+    };
+    return gate(req, res, next);
+  };
+}
+
 /**
  * Wraps Gate 1 so every refusal is recorded for the creator's dashboard
  * ("3 bot agents were turned away today"). The gate's own response is untouched.

@@ -2,9 +2,11 @@ import express, { type RequestHandler } from "express";
 import { fileURLToPath } from "node:url";
 import { offersRouter, requireCreator } from "./routes/offers.js";
 import { createInbox, type Inbox } from "./store.js";
-import { recordGate1, recordGate2 } from "./activity.js";
+import { recordBadgeGate, recordGate1, recordGate2 } from "./activity.js";
 
 export interface AppDeps {
+  /** Gate 0: Verified by Concordium badge middleware. Optional; when set it runs first. */
+  gate0?: RequestHandler;
   /** Gate 1: Self Agent ID verifier middleware (real one in server.ts, a fake in tests). */
   gate1: RequestHandler;
   /** Gate 2: x402 payment middleware. */
@@ -37,8 +39,13 @@ export function createApp(deps: AppDeps) {
     res.json({ ok: true, ...(deps.info ?? {}) });
   });
 
-  // Gate 1 runs before Gate 2: an unverified bot is refused before it is ever asked to pay.
-  app.post("/offers", recordGate1(deps.gate1, inbox));
+  // Gate 0 (Concordium badge) and Gate 1 (Self) run before Gate 2 (x402):
+  // an unbadged or unverified bot is refused before it is ever asked to pay.
+  const identityGates: RequestHandler[] = [
+    ...(deps.gate0 ? [recordBadgeGate(deps.gate0, inbox)] : []),
+    recordGate1(deps.gate1, inbox),
+  ];
+  app.post("/offers", ...identityGates);
   app.use(recordGate2(deps.gate2, inbox));
   app.use("/offers", offersRouter(inbox, deps.creatorToken ?? ""));
 
