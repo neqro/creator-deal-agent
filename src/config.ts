@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { parseConcordiumX402Config } from "./concordiumX402.js";
 
 export type CeloNetwork = "mainnet" | "testnet";
 
@@ -59,6 +60,11 @@ export const config = {
   concordiumRegistryUrl: env("CONCORDIUM_REGISTRY_URL", "https://agent-registry-mcp.concordium.com"),
   /** This agent's own CIS-8004 badge token address (testnet Agent #1826); public on-chain data. */
   concordiumAgentToken: env("CONCORDIUM_AGENT_TOKEN", "JyP9UXeJPUKZRjBKdt5y6"),
+  /**
+   * Concordium testnet x402 offer fee (native CCD, sponsored tx), env-gated by
+   * CONCORDIUM_X402=on. Null when off; throws at startup when on but invalid.
+   */
+  concordiumX402: parseConcordiumX402Config(process.env),
   selfSybilLimit: Number(env("SELF_SYBIL_LIMIT", "0")),
   selfRateLimitPerMinute: Number(env("SELF_RATE_LIMIT_PER_MINUTE", "10")),
   /** Bearer token for the creator inbox (GET/PATCH /offers). Empty = open (local dev only). */
@@ -69,3 +75,8 @@ export const config = {
     .map((c) => c.trim())
     .filter(Boolean),
 };
+
+/** True when PAY_TO_ADDRESS is a real Celo payout address (not unset/zero). */
+export function isValidCeloPayTo(address: string): boolean {
+  return /^0x[0-9a-fA-F]{40}$/.test(address) && !/^0x0{40}$/i.test(address);
+}

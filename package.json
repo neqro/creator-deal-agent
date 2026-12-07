@@ -18,7 +18,9 @@
   },
   "dependencies": {
     "@celo/attribution-tags": "^0.7.0",
+    "@concordium/web-sdk": "^12.1.0",
     "@selfxyz/agent-sdk": "^0.3.1",
+    "@x402/concordium": "^2.33.0",
     "@x402/core": "^2.33.0",
     "@x402/evm": "^2.33.0",
     "@x402/express": "^2.33.0",

@@ -79,6 +79,41 @@ No API key, no call to a central server.
 Celo mainnet (`eip155:42220`), settled by `https://api.x402.celo.org`. The brand agent needs no
 CELO for gas, and a rejected (4xx) offer is never charged.
 
+### x402 offer fee on Concordium testnet (sponsored CCD)
+
+With `CONCORDIUM_X402=on`, `POST /offers` is *also* priced in native CCD on Concordium testnet
+(`ccd:4221332d34e1694168c2a0c0b3fd0f27`, default 1 CCD) via `@x402/concordium`'s Exact scheme.
+The full flow: Gate 0 badge check → Gate 1 Self Agent ID → `402` → the brand agent sender-signs a
+V1 **sponsored transaction** → the facilitator co-signs, submits and pays the gas → offer lands in
+the inbox. There is no public Concordium facilitator, so this server runs its own in-process.
+
+Three distinct testnet accounts are required — the facilitator rules forbid the sponsor from being
+sender or recipient:
+
+| Role | Env | Notes |
+|---|---|---|
+| payTo (receives the fee) | `CCD_PAY_TO_ADDRESS` | |
+| sponsor / facilitator (pays gas) | `CCD_FACILITATOR_ADDRESS` + `CCD_FACILITATOR_PRIVATE_KEY` | key stays in local `.env` |
+| payer (brand agent) | `CCD_PAYER_ADDRESS` + `CCD_PAYER_PRIVATE_KEY` | used with `PAYMENT_NETWORK=concordium` |
+
+Faucet each new account (Activity → Request CCD) **before** it receives any transaction: the
+testnet faucet works only once per account and only before its first incoming transfer. Fee size:
+`CCD_OFFER_FEE_MICROCCD` (default `1000000` = 1 CCD). Misconfiguration (missing values,
+sponsor == payTo, bad address/fee) fails closed at startup. With Concordium x402 on, the server
+runs the real paywall even without a Celo `PAY_TO_ADDRESS` (Concordium-only demo; the Celo options
+are then not advertised). `/health` reports the Concordium x402 status (fee, payTo, sponsor —
+never the key).
+
+```bash
+# server (Concordium-only demo)
+CONCORDIUM_X402=on CCD_PAY_TO_ADDRESS=... CCD_FACILITATOR_ADDRESS=... \
+  CCD_FACILITATOR_PRIVATE_KEY=... npm start
+curl localhost:3000/health   # concordium.x402.enabled: true
+
+# brand agent paying in CCD (Self signature + badge header as usual)
+PAYMENT_NETWORK=concordium CCD_PAYER_ADDRESS=... CCD_PAYER_PRIVATE_KEY=... npm run agent:brand
+```
+
 ### ERC-8004
 The service publishes an ERC-8004 registration file ([agent/registration.json](agent/registration.json))
 and registers in the Celo Identity Registry (`0x8004A169…a432`), so other agents can discover it and
@@ -136,7 +171,7 @@ Offer body: `brand` (≤80), `title` (≤120), `message` (≤2000), `budgetUsd` 
 ## Tests
 
 ```bash
-npm test        # 34 tests: validation, all three gates with mocks (unbadged bot refused, bot refused, 402, no charge on 400, paid offer delivered), badge checker + cache, attribution, x402 pricing
+npm test        # 47 tests: validation, all three gates with mocks (unbadged bot refused, bot refused, 402, no charge on 400, paid offer delivered), badge checker + cache, attribution, x402 pricing
 npm run typecheck
 ```
 
@@ -148,7 +183,7 @@ npx @celo/buy quote http://localhost:3000/offers --token USDT
 
 ## Stack
 
-TypeScript · Node 20+ · Express 5 · `@selfxyz/agent-sdk` · `@x402/express` / `@x402/core` / `@x402/evm` ·
+TypeScript · Node 20+ · Express 5 · `@selfxyz/agent-sdk` · `@x402/express` / `@x402/core` / `@x402/evm` / `@x402/concordium` · `@concordium/web-sdk` ·
 `@celo/attribution-tags` · viem · Vitest
 
 ## Roadmap
