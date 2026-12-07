@@ -13,12 +13,14 @@ export interface Offer {
   status: OfferStatus;
   /** Self Agent ID facts of the sending agent, as verified on-chain. */
   agent: { agentId: string; address: string };
+  /** Verified by Concordium badge of the sending agent (CIS-8004 registry), when Gate 0 is on. */
+  concordiumBadge?: { tokenId?: number; tokenAddress: string; ownerAccount?: string };
   /** x402 settlement, read from the PAYMENT-RESPONSE header after the facilitator settled. */
   payment?: { transaction: string; network?: string; payer?: string };
 }
 
 /** What the demo dashboard shows: who got in, who was turned away and why. */
-export type ActivityKind = "refused_unverified" | "payment_required" | "offer_received" | "payment_settled";
+export type ActivityKind = "refused_no_badge" | "refused_unverified" | "payment_required" | "offer_received" | "payment_settled";
 export interface Activity {
   at: string;
   kind: ActivityKind;
@@ -84,6 +86,7 @@ export function createInbox(file: string | undefined = process.env.DATA_FILE) {
       const count = (k: ActivityKind) => activity.filter((a) => a.kind === k).length;
       return {
         offers: offers.size,
+        refusedNoBadge: count("refused_no_badge"),
         refusedUnverified: count("refused_unverified"),
         paymentRequired: count("payment_required"),
         paymentsSettled: count("payment_settled"),

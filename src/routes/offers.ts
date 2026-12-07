@@ -21,7 +21,7 @@ export function offersRouter(inbox: Inbox, creatorToken: string) {
   const r = Router();
   const creator = requireCreator(creatorToken);
 
-  /** POST /offers: reached only after Gate 1 (Self Agent ID) and Gate 2 (x402 fee). */
+  /** POST /offers: reached only after Gate 0 (Concordium badge, when on), Gate 1 (Self Agent ID) and Gate 2 (x402 fee). */
   r.post("/", (req: VerifiedReq, res) => {
     const agent = req.agent;
     if (!agent) {
@@ -35,9 +35,15 @@ export function offersRouter(inbox: Inbox, creatorToken: string) {
       res.status(400).json({ error: parsed.error });
       return;
     }
+    const badge = res.locals.concordiumBadge as
+      | { tokenId?: number; tokenAddress: string; ownerAccount?: string }
+      | undefined;
     const offer = inbox.add({
       ...parsed.value,
       agent: { agentId: agent.agentId.toString(), address: agent.address },
+      ...(badge
+        ? { concordiumBadge: { tokenId: badge.tokenId, tokenAddress: badge.tokenAddress, ownerAccount: badge.ownerAccount } }
+        : {}),
     });
     res.locals.offerId = offer.id;
     inbox.log("offer_received", `${offer.brand}: ${offer.title}`, offer.id);

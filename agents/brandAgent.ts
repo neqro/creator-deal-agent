@@ -29,9 +29,16 @@ const network = (process.env.CELO_NETWORK ?? "mainnet") as "mainnet" | "testnet"
 const self = new SelfAgent({ privateKey: key, network });
 const pay = new x402HTTPClient(registerExactEvmScheme(new x402Client(), { signer: privateKeyToAccount(key as `0x${string}`) }));
 
+// Gate 0: present our Verified by Concordium badge (CIS-8004 testnet Agent #1826).
+const badge = process.env.CONCORDIUM_BADGE_TOKEN ?? "JyP9UXeJPUKZRjBKdt5y6";
+
 async function send(extra: Record<string, string> = {}) {
   const sig = await self.signRequest("POST", url, body);
-  return fetch(url, { method: "POST", body, headers: { "content-type": "application/json", ...sig, ...extra } });
+  return fetch(url, {
+    method: "POST",
+    body,
+    headers: { "content-type": "application/json", "x-concordium-badge": badge, ...sig, ...extra },
+  });
 }
 
 let res = await send();

@@ -53,6 +53,12 @@ export const config = {
   payTo: env("PAY_TO_ADDRESS", "0x0000000000000000000000000000000000000000"),
   offerFeeAtomic: env("OFFER_FEE_ATOMIC", "10000"),
   x402ApiKey: process.env.X402_API_KEY ?? "",
+  /** Gate 0: require a Verified by Concordium badge (CIS-8004) on POST /offers. Set CONCORDIUM_BADGE_GATE=off to disable. */
+  concordiumBadgeGate: env("CONCORDIUM_BADGE_GATE", "on") !== "off",
+  /** Agent Registry MCP service (REST check-badge) used to verify badges. */
+  concordiumRegistryUrl: env("CONCORDIUM_REGISTRY_URL", "https://agent-registry-mcp.concordium.com"),
+  /** This agent's own CIS-8004 badge token address (testnet Agent #1826); public on-chain data. */
+  concordiumAgentToken: env("CONCORDIUM_AGENT_TOKEN", "JyP9UXeJPUKZRjBKdt5y6"),
   selfSybilLimit: Number(env("SELF_SYBIL_LIMIT", "0")),
   selfRateLimitPerMinute: Number(env("SELF_RATE_LIMIT_PER_MINUTE", "10")),
   /** Bearer token for the creator inbox (GET/PATCH /offers). Empty = open (local dev only). */

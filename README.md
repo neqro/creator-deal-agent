@@ -44,6 +44,31 @@ Brand agent ──POST /offers (signed)──▶ Gate 1: Self Agent ID ──✗
 
 Full design, contract addresses and sources: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+### Gate 0: Verified by Concordium badge (CIS-8004 Agent Registry)
+
+For the Concordium Trusted Agents hackathon the inbox gained a gate in front of the other two:
+the calling brand agent must present its **Verified by Concordium** badge — the CIS-2 token
+address of its CIS-8004 Agent Registry registration — in the `x-concordium-badge` header.
+The server verifies it against the hosted Agent Registry MCP service
+(`GET https://agent-registry-mcp.concordium.com/v1/check-badge/{token}`), which reads the
+registry contract on-chain and cross-checks the agent card at `agent_uri` (SHA-256 vs the
+on-chain `metadata_hash`, badge embedding, owner, contracts). Only `badge_valid: true` passes;
+no badge or an unverifiable one gets `401` before the Self gate and before any payment.
+Verdicts are cached for 60 s (the REST API is rate-limited per IP); if the registry service is
+unreachable the gate fails closed with `503`. Set `CONCORDIUM_BADGE_GATE=off` to disable.
+
+This agent's own registration (Concordium testnet): **Agent #1826**, badge token
+`JyP9UXeJPUKZRjBKdt5y6`, owner `3jGnhfVh17P89WUuGUbuBnq5XLYgrdqmrAaS7Ti1bJ99XVxpK2`,
+agent card at [docs/agent-card.json](docs/agent-card.json)
+([live](https://neqro.github.io/creator-deal-agent/agent-card.json)) — the same ERC-8004
+identity (Celo agentId 10152) expressed as an A2A agent card with the Concordium badge embedded,
+so the agent is discoverable and accountable on both chains. Verify it yourself:
+
+```bash
+curl https://agent-registry-mcp.concordium.com/v1/check-badge/JyP9UXeJPUKZRjBKdt5y6   # badge_valid: true, 15/15 checks
+curl -X POST localhost:3000/offers -H 'content-type: application/json' -d '{}'        # 401: Concordium badge required
+```
+
 ### Self Agent ID check
 `SelfAgentVerifier.auth()` from `@selfxyz/agent-sdk` verifies the request signature and reads the
 Self Agent ID registry on Celo. An agent is accepted only if `hasHumanProof && isProofFresh`.
@@ -105,7 +130,7 @@ Offer body: `brand` (≤80), `title` (≤120), `message` (≤2000), `budgetUsd` 
 ## Tests
 
 ```bash
-npm test        # 21 tests: validation, both gates with mocks (bot refused, 402, no charge on 400, paid offer delivered), attribution, x402 pricing
+npm test        # 34 tests: validation, all three gates with mocks (unbadged bot refused, bot refused, 402, no charge on 400, paid offer delivered), badge checker + cache, attribution, x402 pricing
 npm run typecheck
 ```
 
