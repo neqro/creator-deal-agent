@@ -57,11 +57,19 @@ function concordiumPayClient(): x402HTTPClient {
     signer: buildBasicAccountSigner(payerPrivateKey),
   };
   // The 402 may advertise Celo options too; always pick the Concordium one.
-  const client = new x402Client((_version, requirements) => {
-    const req = requirements.find((r) => r.network === CONCORDIUM_TESTNET_CAIP2);
-    if (!req) throw new Error("Server did not offer a Concordium testnet payment option (is CONCORDIUM_X402=on?)");
-    return req;
-  }).register(CONCORDIUM_TESTNET_CAIP2, new ExactConcordiumScheme(signer));
+  // CCD is not a default asset for the client's spend controls, so opt it in
+  // explicitly with a 10 CCD per-payment cap.
+  const client = x402Client.fromConfig({
+    schemes: [{ network: CONCORDIUM_TESTNET_CAIP2, client: new ExactConcordiumScheme(signer) }],
+    paymentRequirementsSelector: (_version, requirements) => {
+      const req = requirements.find((r) => r.network === CONCORDIUM_TESTNET_CAIP2);
+      if (!req) throw new Error("Server did not offer a Concordium testnet payment option (is CONCORDIUM_X402=on?)");
+      return req;
+    },
+    spendControls: {
+      allowedAssets: [{ network: CONCORDIUM_TESTNET_CAIP2, asset: "CCD", maxAmountPerPayment: "10000000" }],
+    },
+  });
   return new x402HTTPClient(client);
 }
 
