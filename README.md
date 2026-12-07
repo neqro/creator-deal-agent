@@ -103,6 +103,11 @@ payments are disabled (`POST /offers` answers a demo `402`, nothing is ever sett
 and `/health` reports `"demoMode": true`. Production (`NODE_ENV=production`) stays
 fail-closed and refuses to start without a valid `PAY_TO_ADDRESS`.
 
+> Note: Gate 0 (Concordium badge, see above) is on by default, so a bare
+> `POST /offers` is refused there first (`401`, no badge). To run the original
+> Celo flow (Self Agent ID → x402) exactly as submitted to Agents Open for
+> Business, start with `CONCORDIUM_BADGE_GATE=off`.
+
 ```bash
 curl localhost:3000/health
 # {"ok":true,"network":"mainnet","chainId":42220}
@@ -110,13 +115,14 @@ curl localhost:3000/health
 curl -X POST localhost:3000/offers -H 'content-type: application/json' \
   -d '{"brand":"Acme","title":"Reel collab","message":"Hi!"}'
 # {"error":"Missing agent authentication headers"}   ← a bot is refused at Gate 1
+# (with CONCORDIUM_BADGE_GATE=off; otherwise Gate 0 answers first)
 ```
 
 ## API
 
 | Method & path | Who | What happens |
 | --- | --- | --- |
-| `POST /offers` | brand agent | Gate 1 (Self Agent ID, `401` if unverified) → Gate 2 (x402, `402` until paid) → `201 { offerId }`. Invalid body → `400`, not charged. |
+| `POST /offers` | brand agent | Gate 0 (Concordium badge, `401` if missing/invalid; disable with `CONCORDIUM_BADGE_GATE=off` for the original Celo flow) → Gate 1 (Self Agent ID, `401` if unverified) → Gate 2 (x402, `402` until paid) → `201 { offerId }`. Invalid body → `400`, not charged. |
 | `GET /offers` | creator | Inbox, newest first, each offer with the verified agent (`agentId`, address) and the settlement tx. |
 | `GET /offers/:id` | creator | One offer. |
 | `PATCH /offers/:id` | creator | `{ "status": "accepted" \| "declined" }`. |
